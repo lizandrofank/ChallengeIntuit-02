@@ -53,6 +53,7 @@ public class AfiliadosService : IAfiliadosService
         existing.DNI = afiliado.DNI;
         existing.Email = afiliado.Email;
         existing.Telefono = afiliado.Telefono;
+        existing.Plan = afiliado.Plan;
         await _context.SaveChangesAsync(cancellationToken);
         return ServiceResult<Afiliado>.Ok(existing);
     }
@@ -63,6 +64,15 @@ public class AfiliadosService : IAfiliadosService
         if (afiliado == null)
             return ServiceResult<bool>.NotFound("Afiliado no encontrado.");
 
+        var consultas = await _context.Consultas
+            .Where(c => c.AfiliadoId == id)
+            .ToListAsync(cancellationToken);
+
+        if (consultas.Any(c => c.Estado == EstadoConsulta.Atendido))
+            return ServiceResult<bool>.Conflict(
+                "No se puede eliminar un afiliado que tiene consultas atendidas.");
+
+        _context.Consultas.RemoveRange(consultas);
         _context.Afiliados.Remove(afiliado);
         await _context.SaveChangesAsync(cancellationToken);
         return ServiceResult<bool>.Ok(true);

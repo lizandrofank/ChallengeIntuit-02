@@ -1,5 +1,13 @@
 <template>
   <div>
+    <FeedbackDialog
+      :visible="feedback.visible"
+      :type="feedback.type"
+      :title="feedback.title"
+      :message="feedback.message"
+      @confirm="confirmarAccion"
+      @close="feedback.visible = false"
+    />
     <router-link to="/consultas" style="font-size:14px; color:#1a73e8">← Volver a consultas</router-link>
     <div v-if="consulta" class="card" style="margin-top: 20px; max-width: 560px">
       <h2>Consulta #{{ consulta.id }}</h2>
@@ -19,29 +27,35 @@
             <option v-for="e in estados" :key="e" :value="e">{{ e }}</option>
           </select>
         </div>
-        <button @click="cambiarEstado" style="margin-bottom: 16px">Actualizar estado</button>
+        <button @click="solicitarAccion('estado')" style="margin-bottom: 16px">Actualizar estado</button>
       </div>
 
       <div style="display: flex; gap: 10px">
-        <button @click="registrarAtencion">Registrar atención</button>
-        <button class="btn-danger" @click="cancelar">Cancelar consulta</button>
-        <button @click="marcarInasistencia">Marcar inasistencia</button>
+        <button @click="solicitarAccion('atencion')">Registrar atención</button>
+        <button class="btn-danger" @click="solicitarAccion('cancelar')">Cancelar consulta</button>
+        <button @click="solicitarAccion('inasistencia')">Marcar inasistencia</button>
       </div>
     </div>
-    <p v-else>Cargando...</p>
+    <p v-else-if="cargando">Cargando consulta...</p>
+    <p v-else>No se pudo mostrar la consulta.</p>
   </div>
 </template>
 
 <script>
 import { consultasApi } from '../services/api'
+import FeedbackDialog from '../components/FeedbackDialog.vue'
 
 export default {
   name: 'ConsultaDetalle',
+  components: { FeedbackDialog },
   data() {
     return {
       consulta: null,
+      cargando: true,
       nuevoEstado: 'Pendiente',
-      estados: ['Pendiente', 'Confirmado', 'Cancelado', 'Atendido', 'Inasistencia']
+      estados: ['Pendiente', 'Confirmado', 'Cancelado', 'Atendido', 'Inasistencia'],
+      accionPendiente: null,
+      feedback: { visible: false, type: 'info', title: '', message: '' }
     }
   },
   async mounted() {
@@ -49,36 +63,65 @@ export default {
       const res = await consultasApi.getById(this.$route.params.id)
       this.consulta = res.data
       this.nuevoEstado = this.consulta.estado
-    } catch {
-      alert('Error al procesar la solicitud')
+      this.cargando = false
+    } catch (error) {
+      this.cargando = false
+      this.mostrarFeedback('error', 'No se pudo cargar la consulta', this.mensajeError(error))
     }
   },
   methods: {
     formatFecha(fecha) {
       return new Date(fecha).toLocaleString('es-AR')
     },
-    async cambiarEstado() {
-      try {
-        const res = await consultasApi.actualizarEstado(this.consulta.id, { estado: this.nuevoEstado })
-        this.consulta = res.data
-      } catch {
-        alert('Error al procesar la solicitud')
+    solicitarAccion(accion) {
+      this.accionPendiente = accion
+      const mensajes = {
+        estado: ['¿Actualizar estado?', `El estado cambiará a «${this.nuevoEstado}». ¿Querés continuar?`],
+        atencion: ['¿Registrar atención?', 'Se registrará la atención de esta consulta. ¿Querés continuar?'],
+        cancelar: ['¿Cancelar consulta?', 'Esta acción cambiará el estado de la consulta. ¿Querés continuar?'],
+        inasistencia: ['¿Marcar inasistencia?', 'La consulta quedará registrada como inasistencia. ¿Querés continuar?']
       }
+      this.mostrarFeedback('confirm', mensajes[accion][0], mensajes[accion][1])
     },
-    async registrarAtencion() {
+    async confirmarAccion() {
       try {
-        const res = await consultasApi.registrarAtencion(this.consulta.id)
-        this.consulta = res.data
+        let respuesta
+        if (this.accionPendiente === 'estado') {
+          respuesta = await consultasApi.actualizarEstado(this.consulta.id, { estado: this.nuevoEstado })
+        } else if (this.accionPendiente === 'atencion') {
+          respuesta = await consultasApi.registrarAtencion(this.consulta.id)
+        } else if (this.accionPendiente === 'cancelar') {
+          respuesta = await consultasApi.cancelar(this.consulta.id)
+        } else if (this.accionPendiente === 'inasistencia') {
+          respuesta = await consultasApi.marcarInasistencia(this.consulta.id)
+        }
+
+        if (respuesta?.data && typeof respuesta.data === 'object') {
+          this.consulta = respuesta.data
+        } else {
+          const actualizada = await consultasApi.getById(this.consulta.id)
+          this.consulta = actualizada.data
+        }
         this.nuevoEstado = this.consulta.estado
-      } catch {
-        alert('Error al procesar la solicitud')
+        const accion = this.accionPendiente
+        this.accionPendiente = null
+        const exitos = {
+          estado: 'El estado de la consulta se actualizó correctamente.',
+          atencion: 'La atención se registró correctamente.',
+          cancelar: 'La consulta se canceló correctamente.',
+          inasistencia: 'La inasistencia se registró correctamente.'
+        }
+        this.mostrarFeedback('success', 'Acción completada', exitos[accion])
+      } catch (error) {
+        this.mostrarFeedback('error', 'No se pudo completar la acción', this.mensajeError(error))
       }
     },
-    async cancelar() {
-      await consultasApi.cancelar(this.consulta.id)
+    mensajeError(error) {
+      const respuesta = error.response?.data
+      return respuesta?.mensaje || respuesta?.message || 'Ocurrió un error inesperado. Intentá nuevamente.'
     },
-    async marcarInasistencia() {
-      await consultasApi.marcarInasistencia(this.consulta.id)
+    mostrarFeedback(type, title, message) {
+      this.feedback = { visible: true, type, title, message }
     }
   }
 }

@@ -51,6 +51,7 @@ public class AfiliadosController : ControllerBase
         {
             ServiceStatus.Success => NoContent(),
             ServiceStatus.NotFound => NotFound(new { mensaje = result.Message }),
+            ServiceStatus.Conflict => Conflict(new { mensaje = result.Message }),
             _ => BadRequest(new { mensaje = result.Message })
         };
     }

@@ -1,5 +1,13 @@
 <template>
   <div class="card" style="max-width: 560px">
+    <FeedbackDialog
+      :visible="feedback.visible"
+      :type="feedback.type"
+      :title="feedback.title"
+      :message="feedback.message"
+      @confirm="confirmarCreacion"
+      @close="cerrarFeedback"
+    />
     <h2>Nueva consulta</h2>
     <form @submit.prevent="guardar">
       <div class="form-group">
@@ -29,7 +37,7 @@
       </div>
       <div class="form-group">
         <label>Fecha y hora</label>
-        <input type="datetime-local" v-model="form.fechaHora" />
+        <input type="datetime-local" v-model="form.fechaHora" required />
       </div>
       <div class="form-group">
         <label>Motivo</label>
@@ -42,9 +50,11 @@
 
 <script>
 import { consultasApi, afiliadosApi, profesionalesApi } from '../services/api'
+import FeedbackDialog from '../components/FeedbackDialog.vue'
 
 export default {
   name: 'ConsultaNueva',
+  components: { FeedbackDialog },
   data() {
     return {
       form: {
@@ -55,7 +65,9 @@ export default {
         motivo: ''
       },
       afiliados: [],
-      profesionales: []
+      profesionales: [],
+      feedback: { visible: false, type: 'info', title: '', message: '' },
+      irAConsultasAlCerrar: false
     }
   },
   async mounted() {
@@ -63,12 +75,22 @@ export default {
       const [aRes, pRes] = await Promise.all([afiliadosApi.getAll(), profesionalesApi.getAll()])
       this.afiliados = aRes.data
       this.profesionales = pRes.data
-    } catch {
-      alert('Error al procesar la solicitud')
+    } catch (error) {
+      this.mostrarFeedback('error', 'No se pudieron cargar los datos', this.mensajeError(error))
     }
   },
   methods: {
-    async guardar() {
+    guardar() {
+      if (!this.form.fechaHora) {
+        this.mostrarFeedback('warning', 'Falta la fecha y hora', 'Seleccioná cuándo querés agendar la consulta.')
+        return
+      }
+
+      this.irAConsultasAlCerrar = false
+      this.mostrarFeedback('confirm', '¿Confirmar consulta?', 'Se enviará la solicitud de consulta con los datos ingresados. ¿Querés continuar?')
+    },
+
+    async confirmarCreacion() {
       try {
         await consultasApi.create({
           afiliadoId: Number(this.form.afiliadoId),
@@ -77,10 +99,22 @@ export default {
           fechaHora: this.form.fechaHora,
           motivo: this.form.motivo
         })
-        this.$router.push('/consultas')
-      } catch {
-        alert('Error al procesar la solicitud')
+        this.irAConsultasAlCerrar = true
+        this.mostrarFeedback('success', 'Consulta creada', 'La solicitud se registró correctamente.')
+      } catch (error) {
+        this.mostrarFeedback('error', 'No se pudo crear la consulta', this.mensajeError(error))
       }
+    },
+    cerrarFeedback() {
+      this.feedback.visible = false
+      if (this.irAConsultasAlCerrar) this.$router.push('/consultas')
+    },
+    mensajeError(error) {
+      const respuesta = error.response?.data
+      return respuesta?.mensaje || respuesta?.message || 'Ocurrió un error inesperado. Intentá nuevamente.'
+    },
+    mostrarFeedback(type, title, message) {
+      this.feedback = { visible: true, type, title, message }
     }
   }
 }
