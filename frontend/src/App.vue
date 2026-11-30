@@ -6,6 +6,8 @@
         <router-link to="/consultas">Consultas</router-link>
         <router-link to="/consultas/nuevo">Nueva consulta</router-link>
         <router-link to="/afiliados">Afiliados</router-link>
+        <router-link to="/profesionales">Profesionales</router-link>
+        <router-link to="/sedes">Sedes</router-link>
       </div>
     </nav>
     <main class="main-content">

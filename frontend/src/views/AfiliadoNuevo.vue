@@ -12,30 +12,35 @@
     />
 
     <h2>Nuevo afiliado</h2>
-    <form @submit.prevent="solicitarAlta">
+    <form novalidate @submit.prevent="solicitarAlta">
       <div class="form-group">
-        <label>Nombre completo</label>
-        <input v-model="form.nombreCompleto" type="text" placeholder="Juan Pérez" required />
+        <label for="nombreCompleto">Nombre completo</label>
+        <input id="nombreCompleto" v-model="form.nombreCompleto" type="text" placeholder="Juan Pérez" required :aria-invalid="Boolean(errores.nombreCompleto)" aria-describedby="nombreCompleto-error" @input="limpiarError('nombreCompleto')" />
+        <small v-if="errores.nombreCompleto" id="nombreCompleto-error" class="field-error" role="alert">{{ errores.nombreCompleto }}</small>
       </div>
 
       <div class="form-group">
-        <label>DNI</label>
-        <input v-model="form.dni" type="text" inputmode="numeric" placeholder="30123456" required />
+        <label for="dni">DNI</label>
+        <input id="dni" v-model="form.dni" type="text" inputmode="numeric" placeholder="30123456" required :aria-invalid="Boolean(errores.dni)" aria-describedby="dni-error" @input="limpiarError('dni')" />
+        <small v-if="errores.dni" id="dni-error" class="field-error" role="alert">{{ errores.dni }}</small>
       </div>
 
       <div class="form-group">
-        <label>Email</label>
-        <input v-model="form.email" type="email" placeholder="juan.perez@email.com" required />
+        <label for="email">Email</label>
+        <input id="email" v-model="form.email" type="email" placeholder="juan.perez@email.com" required :aria-invalid="Boolean(errores.email)" aria-describedby="email-error" @input="limpiarError('email')" />
+        <small v-if="errores.email" id="email-error" class="field-error" role="alert">{{ errores.email }}</small>
       </div>
 
       <div class="form-group">
-        <label>Teléfono</label>
-        <input v-model="form.telefono" type="tel" placeholder="1123456789" required />
+        <label for="telefono">Teléfono</label>
+        <input id="telefono" v-model="form.telefono" type="tel" placeholder="1123456789" required :aria-invalid="Boolean(errores.telefono)" aria-describedby="telefono-error" @input="limpiarError('telefono')" />
+        <small v-if="errores.telefono" id="telefono-error" class="field-error" role="alert">{{ errores.telefono }}</small>
       </div>
 
       <div class="form-group">
-        <label>Plan</label>
-        <input v-model="form.plan" type="text" placeholder="Plan Integral" required />
+        <label for="plan">Plan</label>
+        <input id="plan" v-model="form.plan" type="text" placeholder="Plan Integral" required :aria-invalid="Boolean(errores.plan)" aria-describedby="plan-error" @input="limpiarError('plan')" />
+        <small v-if="errores.plan" id="plan-error" class="field-error" role="alert">{{ errores.plan }}</small>
       </div>
 
       <div class="form-actions">
@@ -62,6 +67,7 @@ export default {
         telefono: '',
         plan: ''
       },
+      errores: { nombreCompleto: '', dni: '', email: '', telefono: '', plan: '' },
       feedback: {
         visible: false,
         type: 'info',
@@ -75,11 +81,7 @@ export default {
   },
   methods: {
     solicitarAlta() {
-      const errorValidacion = this.validarObligatorios()
-      if (errorValidacion) {
-        this.mostrarFeedback('warning', 'Campos obligatorios', errorValidacion)
-        return
-      }
+      if (this.validarObligatorios()) return
 
       this.irAAfiliadosAlCerrar = false
       this.mostrarFeedback(
@@ -89,16 +91,24 @@ export default {
       )
     },
     validarObligatorios() {
-      if (!this.form.nombreCompleto.trim()) return 'El nombre del afiliado es obligatorio.'
-      if (!this.form.dni.trim()) return 'El DNI del afiliado es obligatorio.'
-      return ''
+      const email = this.form.email.trim()
+      this.errores = {
+        nombreCompleto: this.form.nombreCompleto.trim() ? '' : 'Ingresá el nombre completo del afiliado.',
+        dni: this.form.dni.trim() ? '' : 'Ingresá el DNI del afiliado.',
+        email: !email ? 'Ingresá el email del afiliado.' : (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? '' : 'Ingresá un email válido.'),
+        telefono: this.form.telefono.trim() ? '' : 'Ingresá el teléfono del afiliado.',
+        plan: this.form.plan.trim() ? '' : 'Ingresá el plan del afiliado.'
+      }
+      return Object.values(this.errores).some(Boolean)
+    },
+    limpiarError(campo) {
+      const valor = this.form[campo].trim()
+      if (!valor) return
+      if (campo === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor)) return
+      this.errores[campo] = ''
     },
     async confirmarAlta() {
-      const errorValidacion = this.validarObligatorios()
-      if (errorValidacion) {
-        this.mostrarFeedback('warning', 'Campos obligatorios', errorValidacion)
-        return
-      }
+      if (this.validarObligatorios()) return
 
       try {
         await afiliadosApi.create({
@@ -160,5 +170,14 @@ export default {
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
+}
+.field-error {
+  display: block;
+  margin-top: 6px;
+  color: #d32f2f;
+  font-size: 12px;
+}
+input[aria-invalid="true"] {
+  border-color: #d32f2f;
 }
 </style>

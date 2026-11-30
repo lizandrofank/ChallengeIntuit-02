@@ -14,15 +14,17 @@
     <h2>Editar afiliado</h2>
     <p v-if="cargando">Cargando afiliado...</p>
 
-    <form v-else @submit.prevent="solicitarActualizacion">
+    <form v-else novalidate @submit.prevent="solicitarActualizacion">
       <div class="form-group">
-        <label>Nombre completo</label>
-        <input v-model="form.nombreCompleto" type="text" placeholder="Juan Carlos Pérez" required />
+        <label for="nombreCompleto">Nombre completo</label>
+        <input id="nombreCompleto" v-model="form.nombreCompleto" type="text" placeholder="Juan Carlos Pérez" required :aria-invalid="Boolean(errores.nombreCompleto)" aria-describedby="nombreCompleto-error" @input="limpiarError('nombreCompleto')" />
+        <small v-if="errores.nombreCompleto" id="nombreCompleto-error" class="field-error" role="alert">{{ errores.nombreCompleto }}</small>
       </div>
 
       <div class="form-group">
-        <label>DNI</label>
-        <input v-model="form.dni" type="text" inputmode="numeric" placeholder="30123456" required />
+        <label for="dni">DNI</label>
+        <input id="dni" v-model="form.dni" type="text" inputmode="numeric" placeholder="30123456" required :aria-invalid="Boolean(errores.dni)" aria-describedby="dni-error" @input="limpiarError('dni')" />
+        <small v-if="errores.dni" id="dni-error" class="field-error" role="alert">{{ errores.dni }}</small>
       </div>
 
       <div class="form-group">
@@ -65,6 +67,7 @@ export default {
         telefono: '',
         plan: ''
       },
+      errores: { nombreCompleto: '', dni: '' },
       feedback: {
         visible: false,
         type: 'info',
@@ -94,11 +97,7 @@ export default {
   },
   methods: {
     solicitarActualizacion() {
-      const errorValidacion = this.validarObligatorios()
-      if (errorValidacion) {
-        this.mostrarFeedback('warning', 'Campos obligatorios', errorValidacion)
-        return
-      }
+      if (this.validarObligatorios()) return
 
       this.irAAfiliadosAlCerrar = false
       this.mostrarFeedback(
@@ -108,16 +107,17 @@ export default {
       )
     },
     validarObligatorios() {
-      if (!this.form.nombreCompleto.trim()) return 'El nombre del afiliado es obligatorio.'
-      if (!this.form.dni.trim()) return 'El DNI del afiliado es obligatorio.'
-      return ''
+      this.errores = {
+        nombreCompleto: this.form.nombreCompleto.trim() ? '' : 'Ingresá el nombre completo del afiliado.',
+        dni: this.form.dni.trim() ? '' : 'Ingresá el DNI del afiliado.'
+      }
+      return Object.values(this.errores).some(Boolean)
+    },
+    limpiarError(campo) {
+      if (this.form[campo].trim()) this.errores[campo] = ''
     },
     async confirmarActualizacion() {
-      const errorValidacion = this.validarObligatorios()
-      if (errorValidacion) {
-        this.mostrarFeedback('warning', 'Campos obligatorios', errorValidacion)
-        return
-      }
+      if (this.validarObligatorios()) return
 
       try {
         const datosActualizados = {
@@ -193,5 +193,14 @@ export default {
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
+}
+.field-error {
+  display: block;
+  margin-top: 6px;
+  color: #d32f2f;
+  font-size: 12px;
+}
+input[aria-invalid="true"] {
+  border-color: #d32f2f;
 }
 </style>

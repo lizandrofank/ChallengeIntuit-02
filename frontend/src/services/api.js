@@ -21,9 +21,17 @@ export const afiliadosApi = {
 }
 
 export const profesionalesApi = {
-  getAll: () => axios.get(`${BASE_URL}/profesionales`)
+  getAll:  ()          => axios.get(`${BASE_URL}/Profesionales`),
+  getById: (id)        => axios.get(`${BASE_URL}/Profesionales/${id}`),
+  create:  (data)      => axios.post(`${BASE_URL}/Profesionales`, data),
+  update:  (id, data)  => axios.put(`${BASE_URL}/Profesionales/${id}`, data),
+  delete:  (id)        => axios.delete(`${BASE_URL}/Profesionales/${id}`)
 }
 
 export const sedesApi = {
-  getAll: () => axios.get(`${BASE_URL}/sedes`)
+  getAll:  ()          => axios.get(`${BASE_URL}/Sedes`),
+  getById: (id)        => axios.get(`${BASE_URL}/Sedes/${id}`),
+  create:  (data)      => axios.post(`${BASE_URL}/Sedes`, data),
+  update:  (id, data)  => axios.put(`${BASE_URL}/Sedes/${id}`, data),
+  delete:  (id)        => axios.delete(`${BASE_URL}/Sedes/${id}`)
 }

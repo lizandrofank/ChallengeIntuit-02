@@ -9,24 +9,26 @@
       @close="cerrarFeedback"
     />
     <h2>Nueva consulta</h2>
-    <form @submit.prevent="guardar">
+    <form novalidate @submit.prevent="guardar">
       <div class="form-group">
-        <label>Afiliado</label>
-        <select v-model="form.afiliadoId">
+        <label for="afiliadoId">Afiliado</label>
+        <select id="afiliadoId" v-model="form.afiliadoId" required :aria-invalid="Boolean(errores.afiliadoId)" aria-describedby="afiliadoId-error" @change="limpiarError('afiliadoId')">
           <option value="">Seleccioná un afiliado</option>
           <option v-for="a in afiliados" :key="a.id" :value="a.id">
             {{ a.nombreCompleto }} — DNI {{ a.dni }}
           </option>
         </select>
+        <small v-if="errores.afiliadoId" id="afiliadoId-error" class="field-error" role="alert">{{ errores.afiliadoId }}</small>
       </div>
       <div class="form-group">
-        <label>Profesional</label>
-        <select v-model="form.profesionalId">
+        <label for="profesionalId">Profesional</label>
+        <select id="profesionalId" v-model="form.profesionalId" required :aria-invalid="Boolean(errores.profesionalId)" aria-describedby="profesionalId-error" @change="limpiarError('profesionalId')">
           <option value="">Seleccioná un profesional</option>
           <option v-for="p in profesionales" :key="p.id" :value="p.id">
             {{ p.nombreCompleto }} — {{ p.especialidad }}
           </option>
         </select>
+        <small v-if="errores.profesionalId" id="profesionalId-error" class="field-error" role="alert">{{ errores.profesionalId }}</small>
       </div>
       <div class="form-group">
         <label>Modalidad</label>
@@ -36,8 +38,9 @@
         </select>
       </div>
       <div class="form-group">
-        <label>Fecha y hora</label>
-        <input type="datetime-local" v-model="form.fechaHora" required />
+        <label for="fechaHora">Fecha y hora</label>
+        <input id="fechaHora" type="datetime-local" v-model="form.fechaHora" required :aria-invalid="Boolean(errores.fechaHora)" aria-describedby="fechaHora-error" @input="limpiarError('fechaHora')" />
+        <small v-if="errores.fechaHora" id="fechaHora-error" class="field-error" role="alert">{{ errores.fechaHora }}</small>
       </div>
       <div class="form-group">
         <label>Motivo</label>
@@ -66,6 +69,7 @@ export default {
       },
       afiliados: [],
       profesionales: [],
+      errores: { afiliadoId: '', profesionalId: '', fechaHora: '' },
       feedback: { visible: false, type: 'info', title: '', message: '' },
       irAConsultasAlCerrar: false
     }
@@ -81,16 +85,26 @@ export default {
   },
   methods: {
     guardar() {
-      if (!this.form.fechaHora) {
-        this.mostrarFeedback('warning', 'Falta la fecha y hora', 'Seleccioná cuándo querés agendar la consulta.')
-        return
-      }
+      if (this.validarObligatorios()) return
 
       this.irAConsultasAlCerrar = false
       this.mostrarFeedback('confirm', '¿Confirmar consulta?', 'Se enviará la solicitud de consulta con los datos ingresados. ¿Querés continuar?')
     },
 
+    validarObligatorios() {
+      this.errores = {
+        afiliadoId: this.form.afiliadoId ? '' : 'Seleccioná el afiliado de la consulta.',
+        profesionalId: this.form.profesionalId ? '' : 'Seleccioná el profesional de la consulta.',
+        fechaHora: this.form.fechaHora ? '' : 'Seleccioná la fecha y hora de la consulta.'
+      }
+      return Object.values(this.errores).some(Boolean)
+    },
+    limpiarError(campo) {
+      if (String(this.form[campo]).trim()) this.errores[campo] = ''
+    },
     async confirmarCreacion() {
+      if (this.validarObligatorios()) return
+
       try {
         await consultasApi.create({
           afiliadoId: Number(this.form.afiliadoId),
@@ -119,3 +133,16 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.field-error {
+  display: block;
+  margin-top: 6px;
+  color: #d32f2f;
+  font-size: 12px;
+}
+input[aria-invalid="true"],
+select[aria-invalid="true"] {
+  border-color: #d32f2f;
+}
+</style>

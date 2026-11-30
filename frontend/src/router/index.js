@@ -5,6 +5,11 @@ import ConsultaDetalle from '../views/ConsultaDetalle.vue'
 import AfiliadosList from '../views/AfiliadosList.vue'
 import AfiliadoNuevo from '../views/AfiliadoNuevo.vue'
 import AfiliadoEditar from '../views/AfiliadoEditar.vue'
+import ProfesionalesList from '../views/ProfesionalesList.vue'
+import ProfesionalNuevo from '../views/ProfesionalNuevo.vue'
+import ProfesionalEditar from '../views/ProfesionalEditar.vue'
+import SedesList from '../views/SedesList.vue'
+import SedeForm from '../views/SedeForm.vue'
 
 const routes = [
   { path: '/',                  redirect: '/consultas'      },
@@ -13,7 +18,13 @@ const routes = [
   { path: '/consultas/:id',     component: ConsultaDetalle  },
   { path: '/afiliados',         component: AfiliadosList    },
   { path: '/afiliados/nuevo',   component: AfiliadoNuevo    },
-  { path: '/afiliados/:id/editar', component: AfiliadoEditar }
+  { path: '/afiliados/:id/editar', component: AfiliadoEditar },
+  { path: '/profesionales',     component: ProfesionalesList },
+  { path: '/profesionales/nuevo', component: ProfesionalNuevo },
+  { path: '/profesionales/:id/editar', component: ProfesionalEditar },
+  { path: '/sedes', component: SedesList },
+  { path: '/sedes/nuevo', component: SedeForm },
+  { path: '/sedes/:id/editar', component: SedeForm }
 ]
 
 const router = createRouter({
